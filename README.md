@@ -1,16 +1,19 @@
-# YouTube Video Summarizer - Streamlit UI
+# YouTube Video Summarizer & RAG Chatbot - Streamlit UI
 
-A modern web application that automatically summarizes YouTube videos using AI. Built with Streamlit, LangChain, and Hugging Face.
+A modern web application that automatically summarizes YouTube videos using AI and provides an intelligent RAG (Retrieval Augmented Generation) chatbot to interact with video transcripts. Built with Streamlit, LangChain, Hugging Face, and Chroma vector database. Process multiple videos simultaneously and chat with their content!
 
 ## Features
 
-- 🎥 **YouTube URL Input**: Simple interface to paste YouTube video URLs
-- 📝 **Automatic Transcript Extraction**: Fetches video transcripts automatically
+- 🎥 **Multiple Video Processing**: Process multiple YouTube videos simultaneously (paste URLs one per line)
+- 📝 **Automatic Transcript Extraction**: Fetches video transcripts automatically for all videos
 - 🤖 **AI-Powered Summarization**: Uses Llama 3.1-8B-Instruct for intelligent summarization
-- 📄 **Google Docs Integration**: Automatically creates formatted documents
-- 💾 **Download Options**: Download summary, transcript, or complete analysis
+- 💬 **RAG Chatbot**: Interactive AI chatbot powered by Retrieval Augmented Generation (RAG) to chat with video transcripts
+- 🔍 **Vector Database**: Uses Chroma vector database with embeddings for intelligent content retrieval
+- 📄 **Google Docs Integration**: Automatically creates formatted documents for each video
+- 💾 **Download Options**: Download summary, transcript, or complete analysis for each video
 - ⏳ **Real-time Progress**: Loading indicators for each processing step
 - 📊 **Statistics**: Summary statistics and compression ratios
+- 🎯 **Video-Specific Chat**: Select any processed video and ask questions about its content
 
 ## Installation
 
@@ -28,7 +31,8 @@ A modern web application that automatically summarizes YouTube videos using AI. 
 
    ```
    HUGGINGFACE_API_TOKEN=your_huggingface_token_here
-   GOOGLE_API_KEY=your_google_api_key_here (optional)
+   GOOGLE_API_KEY=your_google_gemini_api_key_here (required for chatbot)
+   GOOGLE_DOCS_API_KEY=your_google_docs_api_key_here (optional)
    ```
 
 4. **Google Docs Setup** (Optional):
@@ -47,20 +51,32 @@ A modern web application that automatically summarizes YouTube videos using AI. 
 2. **Open your browser** and navigate to the URL shown in the terminal (usually `http://localhost:8501`)
 
 3. **Use the application**:
-   - Paste a YouTube video URL
+   - Paste one or multiple YouTube video URLs (one per line)
    - Click "Generate Summary"
-   - Wait for the AI to process the video
-   - Download your summary or view it in Google Docs
+   - Wait for the AI to process all videos
+   - Download summaries or view them in Google Docs
+   - **Chat with transcripts**: After processing, use the RAG chatbot to ask questions about any video's content
 
 ## How It Works
 
-1. **URL Input**: User pastes a YouTube video URL
-2. **Transcript Fetching**: The app extracts the video transcript using LangChain's YouTubeLoader
-3. **Text Processing**: Transcript is split into manageable chunks
-4. **AI Summarization**: Each chunk is summarized using Llama 3.1-8B-Instruct
-5. **Final Summary**: Chunk summaries are combined into a coherent final summary
-6. **Document Creation**: Summary is saved to Google Docs (if configured)
-7. **Download Options**: User can download various formats
+### Video Processing Pipeline
+
+1. **URL Input**: User pastes one or multiple YouTube video URLs (one per line)
+2. **Transcript Fetching**: The app extracts video transcripts using LangChain's YouTubeLoader for all videos
+3. **Text Processing**: Each transcript is split into manageable chunks with video metadata
+4. **Vector Database Storage**: Transcript chunks are embedded and stored in Chroma vector database for RAG functionality
+5. **AI Summarization**: Each chunk is summarized using Llama 3.1-8B-Instruct
+6. **Final Summary**: Chunk summaries are combined into a coherent final summary for each video
+7. **Document Creation**: Summary is saved to Google Docs (if configured) for each video
+8. **Download Options**: User can download various formats for each processed video
+
+### RAG Chatbot Functionality
+
+1. **Vector Search**: When you ask a question, the chatbot searches the vector database for relevant transcript chunks
+2. **Context Retrieval**: Retrieves the most relevant context from the selected video's transcript
+3. **AI Response**: Uses Google Gemini 2.5 Flash to generate accurate answers based on the retrieved context
+4. **Video-Specific Answers**: Can filter responses to specific videos, ensuring answers are relevant to the selected video
+5. **Conversational Interface**: Maintains chat history for natural conversation flow
 
 ## File Structure
 
@@ -72,7 +88,7 @@ ProjectCopy/
 ├── summary.py                # AI summarization logic
 ├── googleDocs.py             # Google Docs integration
 ├── googleDocs_oauth.py       # Google OAuth authentication
-├── chatbot.py                # Chatbot functionality
+├── chatbot.py                # RAG chatbot with vector database integration
 ├── demo.py                   # Demo script
 ├── test_google_docs.py       # Google Docs testing
 ├── requirements.txt          # Python dependencies
@@ -80,15 +96,18 @@ ProjectCopy/
 ├── token.pickle             # Google OAuth token (auto-generated)
 ├── key.json                 # Additional keys (if needed)
 ├── .env                     # Environment variables
-└── run_app.bat              # Windows batch script to run app
+├── run_app.bat              # Windows batch script to run app
+├── chroma_langchain_db/     # Chroma vector database (auto-generated)
+└── vector_db/               # Additional vector database storage
 ```
 
 ## Requirements
 
 - Python 3.8+
-- Valid YouTube video with available transcript
-- Hugging Face API token
-- Google Docs API credentials (optional)
+- Valid YouTube video(s) with available transcript(s)
+- Hugging Face API token (for summarization)
+- Google Gemini API key (for RAG chatbot functionality)
+- Google Docs API credentials (optional, for document creation)
 
 ## Troubleshooting
 
@@ -110,23 +129,36 @@ ProjectCopy/
    - Check your Hugging Face account limits
 
 4. **Streamlit not starting**:
+
    - Ensure all dependencies are installed: `pip install -r requirements.txt`
    - Check Python version compatibility
 
+5. **Chatbot not working**:
+   - Verify `GOOGLE_API_KEY` is set in your `.env` file
+   - Ensure videos have been processed successfully (vector database must contain video data)
+   - Try clearing the vector database and reprocessing videos
+
 ## API Keys Setup
 
-### Hugging Face
+### Hugging Face (Required for Summarization)
 
 1. Go to [Hugging Face Settings](https://huggingface.co/settings/tokens)
 2. Create a new token
-3. Add it to your `.env` file
+3. Add it to your `.env` file as `HUGGINGFACE_API_TOKEN`
+
+### Google Gemini (Required for RAG Chatbot)
+
+1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. Create a new API key
+3. Add it to your `.env` file as `GOOGLE_API_KEY`
+4. This enables the RAG chatbot functionality to answer questions about video transcripts
 
 ### Google Docs (Optional)
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
 2. Enable Google Docs API
 3. Create credentials (OAuth 2.0)
-4. Download `credentials.json`
+4. Download `credentials.json` and place it in the project root
 
 ## License
 
